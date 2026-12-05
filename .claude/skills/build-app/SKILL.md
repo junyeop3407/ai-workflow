@@ -29,7 +29,7 @@ description: Use when the user asks to build a new app or program in this reposi
 
 | 단계 | 노드 | 할 일 (요약) | 남길 파일 | 읽을 파일 · 쓸 스킬 |
 |---|---|---|---|---|
-| 1 ★ 기획 | req·ok-req·lg·ok-lg | 기획 인터뷰(성공 기준부터, 빈칸 점검표 "묻기" 0개) → 기획서 → Gemini 비판(`doc-review.sh`) → ★ → 법무 → 명세서 | `requirements.md`, `spec.md`, `legal.md` | `ref/1-plan.md` · superpowers:brainstorming |
+| 1 ★ 기획 | req·ok-req·lg·ok-lg | 기획 인터뷰(문제·성공 기준부터, 빈칸 점검표 "묻기" 0개) → 기획서(PRD) → Gemini 비판(`doc-review.sh`) → ★ → 법무 → 명세서 | `requirements.md`, `spec.md`, `legal.md` | `ref/1-plan.md` · superpowers:brainstorming |
 | 2 ★ 설계 | opt·ok-opt | 설계안 3개(쉬운 것부터, 테스트 도구·설치 여부) + 점수표 + 디자인 방향 2~3개 + 사전 부검 → 사장이 고름 | `design.md`, `premortem.md` | `ref/2-design.md` · superpowers:brainstorming |
 | 3 ★ 테스트 | tl·ok-tl·tc·lock | 아래 "3단계" | `tests.md`, `tests/`, `tests/.approved` | 이 파일 · superpowers:test-driven-development |
 | 4 ★ 구현 | ip·ok-ip·ui∥dd·ok-ui·ok-dd·bb·cb·bf·cf | 계획 모드 → 디자인팀(DESIGN.md+시안)·백엔드팀(데이터·기능 목록) ★ → 구현 루프(bb → bf) → 단계마다 Codex 빠른 검수 | `plan.md`, `progress.md`, `NOTES.md` | `ref/4-build.md` · superpowers:writing-plans, subagent-driven-development |

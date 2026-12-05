@@ -65,7 +65,9 @@ boss() { # ★ 클릭 한 번 = approve
 mk() { local f; for f in "$@"; do mkdir -p "$(dirname "$A/$f")"; echo "# 가짜 $f" > "$A/$f"; done; }   # AI 노드가 내는 파일(가정)
 G init $A >/dev/null;                                   snap "init (새 앱)" "-"
 mkreq() { # 앱 폴더 — 기획서 검사(req)를 통과하는 기획서
-  printf '## 출시 안내문
+  printf '## 문제
+- 지금은: 메모장에 적어 두고 잊는다
+## 출시 안내문
 - 이제 버튼 하나로 장바구니에 담을 수 있습니다.
 ## 예상 질문
 - 저장되나요? → 네
@@ -78,6 +80,8 @@ mkreq() { # 앱 폴더 — 기획서 검사(req)를 통과하는 기획서
 - F1 [1차·꼭] 장바구니 담기
   - F1-1 담기를 누르면 앱은 장바구니 수를 1 올린다 — 예: 사과 1개 → 장바구니 1
 - F2 [나중·놀람] 추천 상품
+## 비기능 요구
+- 속도: 기본
 ' > "$1/docs/requirements.md"; }
 mkreq $A; mk docs/review_req.md
 G pass $A req >/dev/null;                               snap "기획 → ★기획 검토 대기" "-"
@@ -137,7 +141,11 @@ mk docs/review_result.md
 G pass $A qa >/dev/null; G pass $A cx >/dev/null; G pass $A gm >/dev/null
 snap "qa → Codex 교차 → Gemini 교차 (가정: 맞는 지적 해결)" "-"
 printf 'LCP 1.8\nCLS 0.02\n콘솔에러 0\n실패요청 0\n부하에러율 0\np99 0.4\n' > $A/docs/perf.txt
-G pass $A dv >/dev/null;                                snap "⚙️ DevTools·부하 통과 → 탐색(건너뜀) → 레드팀" "-"
+sedi 's/^- 속도: 기본$/- 속도: LCP 1.5/' $A/docs/requirements.md
+row "dv: PRD 속도 LCP 1.5(더 엄함) + 측정 1.8 → 거부" "1 dv" "$(rc G pass $A dv) $(cur_of shop)"
+sedi 's/^- 속도: LCP 1.5$/- 속도: LCP 9, p99 5/' $A/docs/requirements.md
+row "dv: PRD 속도를 느슨하게(LCP 9) 적어도 기본 2.5 유지 → 1.8 통과" "0" "$(rc G pass $A dv)"
+:                                                                                     snap "⚙️ DevTools·부하 통과 → 탐색(건너뜀) → 레드팀" "-"
 row "ex: ok-ip에서 건너뛰기 → 다시 묻지 않고 건너뜀" "건너뜀" "$(st_of shop ex)"
 printf '# 레드팀\n- [의심] [보통] 로그인 요청 횟수 — 해결: tests/test_a.spec.ts:1\n' > $A/docs/redteam.md
 mk docs/security-audit.md
@@ -335,6 +343,10 @@ mkreq apps/q5; sedi '/^## 출시 안내문/,/^## 예상/{/^- /d;}' apps/q5/docs/
 row "req: 출시 안내문 없음 → 거부" "1 req" "$(rc G pass apps/q5 req) $(cur_of q5)"
 mkreq apps/q5; sedi 's/\[1차·꼭\]/[나중·꼭]/' apps/q5/docs/requirements.md
 row "req: 1차 기능이 하나도 없음 → 거부" "1 req" "$(rc G pass apps/q5 req) $(cur_of q5)"
+mkreq apps/q5; sedi '/^## 문제/,/^## 출시/{/^- /d;}' apps/q5/docs/requirements.md
+row "req: PRD '## 문제' 줄 없음 → 거부" "1 req" "$(rc G pass apps/q5 req) $(cur_of q5)"
+mkreq apps/q5; sedi '/^- 속도:/d' apps/q5/docs/requirements.md
+row "req: PRD '## 비기능 요구'에 속도 줄 없음 → 거부" "1 req" "$(rc G pass apps/q5 req) $(cur_of q5)"
 mkreq apps/q5
 row "req: 나중 기능(F2)은 수용 기준 없어도 → 통과" "0 ok-req" "$(rc G pass apps/q5 req) $(cur_of q5)"
 rm -rf apps/q5

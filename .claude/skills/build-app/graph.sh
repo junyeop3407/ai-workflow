@@ -342,9 +342,13 @@ diff를 보고(git diff -- <파일>, 새 파일은 내용 전체) docs/review.md
 lock_ok() { bash "$HOOKS/check-approved.sh" lock "$APPDIR" </dev/null >/dev/null 2>&1; }
 has_server() { [ "$(st bb)" != "건너뜀" ]; }
 has_screen() { [ "$(st ui)" != "건너뜀" ]; }
+perf_lim() { # 이름 기본값 → 기획서 "## 비기능 요구"의 "- 속도:" 줄에 더 엄한 값이 있으면 그 값(느슨한 값은 무시)
+  local v; v="$(sec_lines "$APPDIR/docs/requirements.md" "비기능 요구" | grep -m1 '속도:' | sed 's/<!--.*//' | grep -o "$1[[:space:]]*[0-9][0-9.]*" | grep -o '[0-9][0-9.]*$')"
+  awk -v d="$2" -v v="$v" 'BEGIN { print (v ~ /^[0-9]+(\.[0-9]+)?$/ && v+0 < d+0) ? v : d }'
+}
 perf_items() { # 줄마다: 이름 기준 비교(le|eq) 담당
-  has_screen && printf 'LCP 2.5 le bf\nCLS 0.1 le bf\n콘솔에러 0 eq bf\n실패요청 0 eq bf\n'
-  has_server && printf '부하에러율 0 eq bb\np99 1 le bb\n'
+  has_screen && printf 'LCP %s le bf\nCLS %s le bf\n콘솔에러 0 eq bf\n실패요청 0 eq bf\n' "$(perf_lim LCP 2.5)" "$(perf_lim CLS 0.1)"
+  has_server && printf '부하에러율 0 eq bb\np99 %s le bb\n' "$(perf_lim p99 1)"
 }
 perf_check() { # 결과: 줄마다 "ok|fail 이름 담당 설명"
   local f="$APPDIR/docs/perf.txt"
@@ -376,7 +380,9 @@ leaf_ids() { # 1차 기능만: 수용 기준이 있으면 수용 기준 번호, 
 }
 req_ok() {
   local r="$APPDIR/docs/requirements.md" bad="" f line first=0 c
+  [ -n "$(sec_lines "$r" "문제")" ] || bad="$bad '## 문제' 줄 없음(지금은·불편한 점);"
   [ -n "$(sec_lines "$r" "출시 안내문")" ] || bad="$bad '## 출시 안내문' 줄 없음;"
+  sec_lines "$r" "비기능 요구" | grep -q '속도:' || bad="$bad '## 비기능 요구'에 '- 속도:' 줄 없음(기본이면 '- 속도: 기본');"
   [ -n "$(sec_lines "$r" "예상 질문")" ] || bad="$bad '## 예상 질문' 줄 없음;"
   [ -n "$(sec_lines "$r" "성공 기준")" ] || bad="$bad '## 성공 기준' 줄 없음;"
   [ -n "$(sec_lines "$r" "빈칸 점검표")" ] || bad="$bad '## 빈칸 점검표' 줄 없음;"
