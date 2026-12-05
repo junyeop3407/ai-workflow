@@ -1,6 +1,6 @@
 # HANDOFF — 다음 세션 시작 가이드
 
-마지막 갱신: 2026-11-25 (토큰 최적화: 규칙·문서·스킬을 짧게, 자세한 기록은 docs/history.md로 — 다음은 Docker 2단계(사장 설치) 또는 첫 앱)
+마지막 갱신: 2026-12-05 (정리: 토큰 최적화 합침·멈춤/무한 루프 훅·규칙 중복·안 쓰는 문서 삭제 — 다음은 PRD 보강(사장 결정 대기) → Docker 2단계 또는 첫 앱)
 마지막 작업 컴퓨터: Windows 2026-11-24 (main)
 
 ## 1. 한 줄 요약
@@ -21,6 +21,8 @@
 | 조직 개편 ①개발팀 에이전트 ②법무 ③잠금 도구 ④경영 · 두 컴퓨터(wip 브랜치·pre-push) · Docker 1단계 | ✅ 2026-11-23 |
 | Docker 1단계 보안 보강 · GitHub main 보호(강제 푸시·삭제 금지) | ✅ 2026-11-24 |
 | 토큰 최적화: CLAUDE.md·ai-team·HANDOFF 줄임, `/build-app`을 핵심 + 단계별 `ref/`로 나눔, graph.sh status 요약, 테스트 실패 발췌 | ✅ 2026-11-25 |
+| 정리: 멈춤·무한 루프 훅(★ 대기 때 테스트 훅이 멈춰 세우지 않음, 연속 6번 막히면 사장 보고), 규칙 중복 삭제, 다 반영한 분석 문서 3개 삭제 | ✅ 2026-12-05 |
+| PRD 보강: 기획서(requirements.md)를 PRD로 부르고 "## 문제"·"## 비기능 요구"(속도·기기·접근성) 절 추가 여부 | ⬜ 사장 결정 |
 | Docker 2단계: 사장이 Windows·Mac에 Docker Desktop 설치 → `dock.sh check` → `pin` → images.txt 커밋 → 견본 compose로 `up` 한 번(yaml_flat이 실제 `compose config` 출력을 읽는지 확인) | ⬜ 사장 설치 뒤 |
 | 첫 앱으로 새 조직 흐름 한 바퀴 | ⬜ 다음 |
 
@@ -31,7 +33,7 @@
 ## 5. 주의할 점
 - 공개 주소 올리기가 안전장치에 막히면 사장이 `! bash apps/<앱>/deploy.sh` 같은 짧은 한 줄을 실행(`!` 앞 띄어쓰기 금지).
 - 훅은 앱 HANDOFF의 `테스트 실행:` 줄을 돌린다(허용 명령은 `build-app/ref/app-handoff.md`). 파이썬 테스트는 `bash tests/run.sh`(견본 `templates/run.sh`).
-- 구현 중(테스트 일부 실패) Stop 훅이 응답을 한 번 멈춰 세우는 것은 정상. 자동 루프가 사용량 한도에 걸려 멈춰도 고장이 아니다 — state.json에서 이어 간다.
+- 구현 중(bb·bf, 테스트 일부 실패) Stop 훅이 응답을 멈춰 세우는 것은 정상(자동 루프). ★ 대기·구현 전 노드에서는 테스트 실패로 멈춰 세우지 않는다. 자동 루프가 사용량 한도에 걸려 멈춰도 고장이 아니다 — state.json에서 이어 간다.
 - 새 규칙 넣을 곳: 매번 알아야 함 → CLAUDE.md(짧게), 한 경로 → `.claude/rules/`(`paths:`), 절차 → 스킬(단계별은 `build-app/ref/`), 절대 규칙 → 훅, 출력이 긴 일 → 에이전트, 지난 기록 → `docs/history.md`.
 - 훅은 jq 없이 grep/sed로 동작(Windows Git Bash). 훅을 고치면 `test-hooks.sh --settings`로 다시 확인. 시험은 Windows에서 오래 걸림(`test-graph.sh` 약 10분, `test-hooks.sh` 약 3분). Mac에서는 아직 시험을 실제로 돌려 본 적 없음.
 - 승인 단어(approve-tests·.approved)가 든 Bash 명령은 막힌다(읽기·`git add <경로>`·`git commit -m`은 통과). 그 단어가 든 문서 수정은 sed 말고 Edit로.
