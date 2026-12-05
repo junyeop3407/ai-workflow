@@ -6,7 +6,7 @@
 ## 자주 쓰는 명령
 | 할 일 | 명령 |
 |---|---|
-| 새 세션 시작 | `git pull` → 루트 `HANDOFF.md` → **진행 중인 앱 테스트를 `test-runner`로 한 번, 깨졌으면 맨 먼저 알림** → (훅이 알리면) "/weekly-review 할까요?" 한 번만 → 앱의 `HANDOFF.md`·`docs/progress.md`·`docs/spec.md` |
+| 새 세션 시작 | `git pull` → 루트 `HANDOFF.md` → 시작 훅이 알린 점검(테스트·주간 회고·동기화)부터 → 앱의 `HANDOFF.md`·`docs/progress.md`·`docs/spec.md` |
 | 앱 만들기·기능 추가·이어 하기 | `/build-app <만들 것>` |
 | 단계 마무리 (HANDOFF → 커밋 → 푸시) | `/handoff` |
 | 테스트 | `test-runner` 에이전트 (명령은 `apps/<앱>/HANDOFF.md`의 `테스트 실행:` 줄) |
@@ -19,9 +19,7 @@
 | 훅 시험 (훅을 고친 뒤) | `bash .claude/hooks/test-hooks.sh --settings` · `test-graph.sh` · `test-lock.sh` · `test-dock.sh` |
 
 ## 규칙이 어디에 있나
-- 경로를 열 때만 불러지는 규칙(`.claude/rules/`): `security.md`(apps/), `backend-solid.md`(Java·Kotlin·빌드 설정·api.md), `web-and-mobile.md`(화면 코드·Capacitor), `testing.md`(테스트 파일). 항상: `ai-team.md`(모델 배정·외부 AI·리뷰 시점).
-- 절차(스킬): `/build-app`(앱 한 바퀴, 흐름 `build-app/graph.md` + `graph.sh`, 상태 `apps/<앱>/state.json`), `/handoff`, `/weekly-review`.
-- 훅(Claude 판단과 상관없이 막음): 강제 푸시·비밀값·실패 상태 커밋(`guard-git`·`check-tests`), 승인된 테스트 잠금(`protect-tests`·`check-approved`), 민감한 파일 수정 → `.redteam-needed`(`flag-redteam`), 그래프 자동 진행(`graph-prompt`·`graph-stop`·`session-start`).
+`.claude/rules/`는 해당 경로 파일을 열 때만 불러진다(`ai-team.md`만 항상). 절차는 스킬, 절대 규칙은 훅(아래 "절대 하지 않을 것"), 그래프 자동 진행은 `graph-prompt`·`graph-stop`·`session-start` 훅.
 
 ## 사장과 직원
 - **사용자는 사장, 각 팀(Claude와 에이전트)은 직원이다.** 사장은 무엇을 만들지 정하고, 팀 결과물을 검토(OK 또는 수정 지시)하고, 판단이 갈리는 질문에 답하고, 완성된 앱을 써 보고 OK한다.
@@ -56,15 +54,14 @@
 
 ## 앱 작업 밖에서 부르는 스킬
 처음 보는 큰 코드 `/graphify` · 배포·공개 전 `security-audit` · 발표자료 `junyeop-clean-ppt` · 앱 알리기(ECC) `ecc:brand-voice`·`ecc:marketing-campaign`·`ecc:content-engine`·`ecc:seo`.
-스킬이 없으면 건너뛰지 말고 `junyeop3407/claude-setup` 설치 스크립트 실행을 부탁한다. headroom은 따로 부르지 않는다.
+스킬이 없으면 건너뛰지 말고 `junyeop3407/claude-setup` 설치 스크립트 실행을 부탁한다.
 
 ## 필요한 것이 없을 때 (대신하지 말고 멈춰서 알린다)
 - 계획에 필요한 에이전트·스킬·프로그램·SDK·에뮬레이터가 없으면 **대신하거나 건너뛰지 않는다.** 멈추고 알린다: 무엇이 없는지, 왜 필요한지, 설치·등록 방법, 설치 후 할 일.
 - 사장이 "대신 해도 돼"·"건너뛰어"라고 명시했을 때만 대안으로 진행하고 보고에 적는다. 상관없는 일은 계속해도 되지만, 그것이 필요한 단계는 "끝났다"고 보고하지 않는다.
 
 ## 컨텍스트를 가볍게
-- 결과 보고는 짧게: 바뀐 파일과 테스트 결과만. 긴 로그는 파일로.
-- 테스트 실행·리뷰·많이 읽는 일은 에이전트에게 맡기고 요약만 받는다.
+- 결과 보고는 짧게(바뀐 파일·테스트 결과만), 긴 로그는 파일로. 테스트 실행·리뷰·많이 읽는 일은 에이전트에게 맡기고 요약만 받는다.
 - 긴 문서는 통째로 읽지 않는다: 필요한 절만 `grep -n`으로 찾아 읽고, `/build-app`은 지금 단계의 `ref/` 파일만, 그래프는 `graph.sh status --short`로.
 - 큰일은 `apps/<앱>/docs/plan.md`에 단계로 적고 단계별로 진행한다.
 

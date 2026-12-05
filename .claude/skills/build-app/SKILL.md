@@ -6,7 +6,7 @@ description: Use when the user asks to build a new app or program in this reposi
 # build-app — 앱 하나를 한 바퀴 만들기
 
 ## 핵심
-- 사장은 **★에서만** 결정한다(OK 또는 수정 지시). **모든 팀 결과물은 ★ 검토를 받는다. 예외 없다.** 팀 안의 일(코드·테스트·고치기·내부 리뷰·커밋)은 묻지 않는다. 팀 경계는 `docs/org.md`, 팀별 기술·검토 지점은 CLAUDE.md 표.
+- 사장 역할·★ 검토·팀별 기술은 CLAUDE.md, 팀 경계는 `docs/org.md`.
 - **급하다는 말은 만드는 양을 줄이는 이유이지 단계를 건너뛸 이유가 아니다.** 짧게는 되고, 빼기는 안 된다.
 - 보안·화면·테스트 세부 규칙은 `.claude/rules/`(해당 파일을 열면 자동으로 불러짐).
 
@@ -15,7 +15,7 @@ description: Use when the user asks to build a new app or program in this reposi
 - **graph.md를 통째로 읽지 않는다.** `graph.sh status apps/<앱> --short`가 현재 노드·다음·통과 조건을 한 줄로 준다. 실패 엣지·파일 형식·점수 규칙이 필요할 때만 그 절을 `grep -n`으로 찾아 읽는다.
 - **자동 진행**: ★가 아닌 노드는 통과 조건을 채우면 `pass` → 묻지 않고 다음으로. 동시 노드(ui ∥ dd)는 서브에이전트로 함께.
 - **자동 되돌아가기**: 테스트·리뷰·Codex·Gemini·레드팀·점수·사장 "아직이에요"에서 실패하면 graph.md 실패 엣지대로 `fail` → 담당 노드만 다시.
-- **멈추는 곳은 다섯 가지뿐**: ① ★ 질문 ② 횟수 초과·정체 보고 ③ 도구 없음 ④ 탐색 사용량 2배 초과 ⑤ 안전장치가 막은 외부 공개·재잠금. "다음 단계 진행할까요?"는 묻지 않는다. **구현 시작(bb·bf)부터 ok-qa까지는 질문·보고 없음** — 애매한 것은 `docs/ask-later.md`에 모아 QA 보고 때 한 번에.
+- **멈추는 곳은 CLAUDE.md의 다섯 가지뿐**("다음 단계 진행할까요?"는 묻지 않는다). **구현 시작(bb·bf)부터 ok-qa까지는 질문·보고 없음** — 애매한 것은 `docs/ask-later.md`에 모아 QA 보고 때 한 번에.
 - **사장은 명령을 치지 않는다.** 첫 테스트 잠금은 tc 통과 때 자동(`auto-lock.sh`), 구현은 Stop 훅 자동 루프, 올리기는 Claude가 실행. ⑤만 한 줄을 부탁한다.
 
 ## 시작할 때
@@ -82,8 +82,7 @@ description: Use when the user asks to build a new app or program in this reposi
 - 실패한 테스트가 있으면 커밋하지 않는다(남은 실패는 `NOTES.md`). "커밋"은 늘 커밋 + 푸시.
 - 테스트 하나를 3번 고쳐도 안 되면 superpowers:systematic-debugging, 그래도 안 되면 사장 보고.
 - **`tests/.approved`는 직접이든 간접이든 Claude가 쓰지 않는다.** 다시 잠그기는 사장에게 `! bash .claude/hooks/approve-tests.sh apps/<앱>`(⑤).
-- 추측하지 않는다. 애매하면 AskUserQuestion(보기 + 추천). spec.md는 바뀔 때마다 고친다.
-- 기술은 CLAUDE.md "팀별 기본 기술". 세부는 초보가 실행하기 쉬운 쪽. 경로는 저장소 기준 상대 경로만.
+- 애매하면 AskUserQuestion(보기 + 추천). spec.md는 바뀔 때마다 고친다. 기술 세부는 초보가 실행하기 쉬운 쪽.
 - 루트 `HANDOFF.md`는 앱을 끝냈을 때와 중간에 멈출 때 갱신. 대화가 길어지면 HANDOFF·커밋 뒤 새 세션에서 "/build-app 이어서"를 제안한다.
 
 ## 흔한 실수 (핑계 → 실제)
@@ -91,10 +90,5 @@ description: Use when the user asks to build a new app or program in this reposi
 - 도구가 없으니 교차 리뷰 생략 / Codex·Gemini 중 하나만 / security-audit·리뷰를 했으니 레드팀 생략 → 전부 필수(리뷰는 코드 읽기, 레드팀은 실행 중인 앱 공격). 설치·로그인을 부탁하고 기다린다.
 - 리뷰 "높음"이니 일단 고침 / 고쳤으니 한 번 더 리뷰 → 코드로 확인, 애매하면 ask-later. 리뷰는 1라운드.
 - 될 때까지 계속 돌림 → 15회·같은 실패 3연속·점수 5바퀴·2바퀴 정체면 graph.sh가 사장 보고로 바꾼다.
-- state.json을 손봄 → graph.sh로만. 깨졌으면 사장에게 알린다.
-- 고쳤으니 "완료" → "해결됐어요"를 받은 뒤에만.
-- approve-tests.sh를 내가 돌림 → 첫 잠금은 auto-lock, 다시 잠그기는 사장만.
-- 에이전트가 통과했다고 함 → 직접 다시 돌리고 승인 테스트 해시 확인.
 - 디자인·데이터 목록은 사소하니 검토 생략 → 모든 팀 결과물은 ★.
-- 실제 엑셀을 테스트에 씀 → `samples/`(커밋 안 함), 테스트엔 가짜 견본 `tests/fixtures/`.
 - "토스 느낌"이니 그대로 옮김 → 참고 디자인 분석 표의 "유지할 것"만.
