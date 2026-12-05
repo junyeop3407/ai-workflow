@@ -214,6 +214,8 @@ case "$*" in
   "info") exit 0 ;;
   *"imagetools inspect"*eclipse-temurin*)
     printf 'Name: x\nMediaType: application/vnd.oci.image.index.v1+json\nDigest:    sha256:%s\n\nManifests:\n  Platform:  linux/amd64\n  Platform:  linux/arm64\n' "$(printf 'c%.0s' $(seq 64))" ;;
+  *"imagetools inspect"*postgres*)
+    printf 'Name: x\nDigest:    sha256:%s\n\nManifests:\n  Platform:  linux/amd64\n  Platform:  linux/arm/v7\n  Platform:  linux/arm64/v8\n' "$(printf 'e%.0s' $(seq 64))" ;;
   *"imagetools inspect"*)
     printf 'Name: x\nDigest:    sha256:%s\n\nManifests:\n  Platform:  linux/amd64\n' "$(printf 'd%.0s' $(seq 64))" ;;
   *) exit 0 ;;
@@ -221,6 +223,7 @@ esac
 EOF
 chmod +x fakebin/docker
 row "pin: amd64·arm64 둘 다 있음 → 다이제스트 고정" 고정 "$(PATH="$tmp/fakebin:$PATH" K pin temurin >/dev/null 2>&1; grep -q "^temurin .*sha256:cccc" "$IM" && echo 고정 || grep '^temurin' "$IM")"
+row "pin: 공식 이미지 표기 linux/arm64/v8 → 고정" 고정 "$(PATH="$tmp/fakebin:$PATH" K pin postgres >/dev/null 2>&1; grep -q "^postgres .*sha256:eeee" "$IM" && echo 고정 || grep '^postgres' "$IM")"
 row "pin 뒤 temurin run → 통과(미리보기)" 0 "$(rc K --dry-run run apps/shop temurin -- ./gradlew test)"
 row "pin: arm64 판이 없음(Mac에서 못 씀) → 거부(2)" 2 "$(PATH="$tmp/fakebin:$PATH" rc K pin node)"
 printf 'bad  alpine:latest  -  nobody  x\n' >> "$IM"

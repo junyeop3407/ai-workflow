@@ -207,7 +207,7 @@ pin)
     dg="$(printf '%s\n' "$out" | sed -n 's/^Digest:[[:space:]]*\(sha256:[0-9a-f]\{64\}\).*/\1/p' | head -n1)"
     [ -n "$dg" ] || die 1 "$a: 다이제스트를 읽지 못했습니다."
     for p in linux/amd64 linux/arm64; do
-      printf '%s\n' "$out" | grep -Eq "^[[:space:]]*Platform:[[:space:]]*$p\$" || deny "$a($ref): $p 판이 없습니다 — Windows·Mac 둘 다 쓰려면 두 칩 모두 있어야 합니다"
+      printf '%s\n' "$out" | grep -Eq "^[[:space:]]*Platform:[[:space:]]*$p(/v[0-9]+)?[[:space:]]*\$" || deny "$a($ref): $p 판이 없습니다 — Windows·Mac 둘 다 쓰려면 두 칩 모두 있어야 합니다"
     done
     awk -v a="$a" -v d="$dg" 'BEGIN{OFS="  "} !/^#/ && NF>=4 && $1==a { $3=d } { print }' "$IMAGES" > "$IMAGES.t" && mv "$IMAGES.t" "$IMAGES"
     echo "고정: $a = $ref@$dg (amd64·arm64)"
@@ -260,7 +260,9 @@ run)
   app_safe   # 실행 바로 직전에 한 번 더(그 사이 바로가기로 바꿔치기 막기)
   runit() {
     docker "${args[@]}" & local dp=$!
-    ( sleep "$tmo"; docker kill "$name" >/dev/null 2>&1 && echo "dock.sh: ${tmo}초 시간 초과로 멈춤 ($name)" >&2 ) & local wp=$!
+    # 감시용 sleep은 출력 통로를 잡지 않게 /dev/null로, 감시를 끝낼 때 sleep도 같이 끝낸다
+    # (안 그러면 남은 sleep이 파이프를 붙잡아 출력을 받는 쪽이 tmo초를 기다림 — 2026-12-05 Windows에서 확인)
+    ( sleep "$tmo" </dev/null >/dev/null 2>&1 & sp=$!; trap 'kill $sp 2>/dev/null; exit 0' TERM; wait $sp; docker kill "$name" >/dev/null 2>&1 && echo "dock.sh: ${tmo}초 시간 초과로 멈춤 ($name)" >&2 ) & local wp=$!
     wait "$dp"; local rc=$?
     kill "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
     return $rc
