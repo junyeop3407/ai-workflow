@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 자원별 잠금 (사장의 "병렬·직렬 처리 및 동시성 제어 명세", 분석 docs/org-phase2-review.md 1절)
+# 자원별 잠금 (사장의 "병렬·직렬 처리 및 동시성 제어 명세", 분석 문서는 git 기록 커밋 9b4ad21의 docs/org-phase2-review.md 1절)
 # 전역 잠금 하나가 아니라 **자원 이름마다** 따로 잠근다. 같은 자원은 한 번에 하나, 먼저 온 순서(FIFO).
 #   state:<앱>        graph.sh가 그 앱의 state.json을 읽고 고치는 동안
 #   env:port:<번호>   테스트·서버가 그 포트를 쓰는 동안 (HANDOFF에 '포트:' 줄이 없으면 env:port:default 하나로 줄 세움)
