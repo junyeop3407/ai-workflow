@@ -1,6 +1,6 @@
 # HANDOFF — 다음 세션 시작 가이드
 
-마지막 갱신: 2026-12-05 (정리: 토큰 최적화 합침·멈춤/무한 루프 훅·규칙 중복·안 쓰는 문서 삭제 — PRD 보강 끝 — 다음은 Docker 2단계 또는 첫 앱)
+마지막 갱신: 2026-12-05 (정리: 토큰 최적화 합침·멈춤/무한 루프 훅·규칙 중복·안 쓰는 문서 삭제 — PRD 보강·Docker 2단계 ① 끝 — 다음은 사장 PC에 Docker Desktop 설치(2단계 ②) 또는 첫 앱)
 마지막 작업 컴퓨터: Windows 2026-11-24 (main)
 
 ## 1. 한 줄 요약
@@ -23,7 +23,8 @@
 | 토큰 최적화: CLAUDE.md·ai-team·HANDOFF 줄임, `/build-app`을 핵심 + 단계별 `ref/`로 나눔, graph.sh status 요약, 테스트 실패 발췌 | ✅ 2026-11-25 |
 | 정리: 멈춤·무한 루프 훅(★ 대기 때 테스트 훅이 멈춰 세우지 않음, 연속 6번 막히면 사장 보고), 규칙 중복 삭제, 다 반영한 분석 문서 3개 삭제 | ✅ 2026-12-05 |
 | PRD 보강: 기획서 = PRD, `## 문제`·`## 비기능 요구` 절(req 검사), 속도 숫자는 dv 기준을 더 엄하게만 | ✅ 2026-12-05 |
-| Docker 2단계: 사장이 Windows·Mac에 Docker Desktop 설치 → `dock.sh check` → `pin` → images.txt 커밋 → 견본 compose로 `up` 한 번(yaml_flat이 실제 `compose config` 출력을 읽는지 확인) | ⬜ 사장 설치 뒤 |
+| Docker 2단계 ①(클라우드 Linux, Docker 29.9·Compose 5.7): `check` 통과, 실제 `compose config` 출력을 yaml_flat·해석 검사가 읽고 통과(이미지 받기 직전까지), 정책 거부(0.0.0.0 포트·root·고정 안 된 이미지) 확인. 고친 것: 견본 compose.yaml이 자기 규칙(흐름 문법)에 걸리던 버그, test-dock의 "Docker 없음" 시험이 Docker 깔린 컴퓨터에서 틀리던 것 | ✅ 2026-12-05 |
+| Docker 2단계 ②: 사장이 Windows·Mac에 Docker Desktop 설치 → `dock.sh check` → `pin`(Docker Hub 접속 필요 — 클라우드에선 막힘) → images.txt 커밋 → 견본 compose로 `up` 한 번(DB가 healthy로 뜨는지) → `down` | ⬜ 사장 설치 뒤 |
 | 첫 앱으로 새 조직 흐름 한 바퀴 | ⬜ 다음 |
 
 ## 4. 정해진 것 (다시 묻지 않기)

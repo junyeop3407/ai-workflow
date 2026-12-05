@@ -69,6 +69,8 @@ EOF
 }
 good; row "up: 규칙에 맞는 compose → 통과(미리보기)" 0 "$(rc K --dry-run up apps/shop)"
 row "up: 프로젝트 이름 ai-<앱>·--wait" 있음 "$(K --dry-run up apps/shop 2>&1 | grep -qF -- "-p ai-shop" && K --dry-run up apps/shop 2>&1 | grep -qF -- "--wait" && echo 있음 || echo 없음)"
+sed "s#postgres:17@sha256:<[^>]*>#postgres:17@$D1#" "$src/.claude/skills/build-app/templates/docker/compose.yaml" > apps/shop/compose.yaml
+row "up: 견본 templates/docker/compose.yaml 그대로(다이제스트만 채움) → 통과" 0 "$(rc K --dry-run up apps/shop)"
 bad() { good; sed -i.bak "$1" apps/shop/compose.yaml; rm -f apps/shop/compose.yaml.bak; rc K --dry-run up apps/shop; }
 row "up: privileged → 거부(2)" 2 "$(bad 's/^    image:/    privileged: true\n    image:/')"
 row "up: Docker 소켓 연결 → 거부(2)" 2 "$(bad 's#- dbdata:/var/lib/postgresql/data#- /var/run/docker.sock:/var/run/docker.sock#')"
@@ -194,7 +196,17 @@ rm -rf apps 2>/dev/null; [ -e apps ] || mv realapps apps
 rm -f fakebin/docker; unset FAKE_CFG FAKE_UPIN
 
 # ---- check·pin: Docker 없음 / 가짜 docker ----
-nodock="$tmp/fakebin:$(dirname "$(command -v git)"):$(dirname "$(command -v awk)"):/usr/bin:/bin"   # git·awk는 두고 docker만 없는 PATH
+# git·awk는 두고 docker만 없는 PATH. 그 폴더들 중 docker가 든 폴더(예: Linux·Mac의 /usr/bin)는
+#   docker* 만 뺀 바로가기 폴더로 바꿔 끼운다 — Docker가 깔린 컴퓨터에서도 맞게(Windows는 docker가 Program Files라 그대로)
+nodock="$tmp/fakebin"; _i=0
+for _d in "$(dirname "$(command -v git)")" "$(dirname "$(command -v awk)")" /usr/bin /bin; do
+  if ls "$_d"/docker* >/dev/null 2>&1; then
+    _i=$((_i+1)); mkdir -p "$tmp/nodock$_i"
+    for _f in "$_d"/*; do case "${_f##*/}" in docker*) ;; *) ln -s "$_f" "$tmp/nodock$_i/" 2>/dev/null ;; esac; done
+    _d="$tmp/nodock$_i"
+  fi
+  nodock="$nodock:$_d"
+done
 row "check: Docker 없음 → 3(설치 안내)" 3 "$(PATH="$nodock" rc K check)"
 cat > fakebin/docker <<'EOF'
 #!/usr/bin/env bash
