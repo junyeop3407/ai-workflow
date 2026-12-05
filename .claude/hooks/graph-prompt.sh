@@ -37,6 +37,8 @@ $(bash "$G" status "$app" --short </dev/null 2>/dev/null)"
 done
 
 kw='앱|만들|기능|추가|이어|계속|고쳐|수정|build-app|해결됐어요|아직이에요|승인|진행|테스트|화면|버그|배포|올려|설계|기획|디자인'
+# 진행 중인 앱이 없으면 새 앱 요청만 본다 — "README 수정"·"훅 테스트" 같은 작업장 일에 안내 줄이 매번 붙지 않게(토큰 절약)
+[ -z "$names" ] && kw='앱|build-app|만들어'
 app_work=""
 printf '%s' "$prompt" | grep -Eq "$kw" && app_work=1
 [ -n "$names" ] && printf '%s' "$prompt" | grep -Eq "(${names#|})" && app_work=1

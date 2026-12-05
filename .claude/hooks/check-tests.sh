@@ -8,6 +8,7 @@
 #   현재 노드가 bb·cb(백엔드 구현 중)  → "백엔드 테스트: `명령`" 줄 (없으면 테스트 실행 줄)
 #   그 밖, 또는 state.json 없음·깨짐     → "테스트 실행:" 줄 (안전한 쪽)
 #   stop 모드에서 bb·bf가 "진행"이면 그 앱은 건너뛴다 — graph-stop.sh 자동 루프가 같은 검사를 한다(두 번 안 돌림).
+#   stop 모드에서 ★ 대기·보고·도구 없음·확인 필요, 또는 구현 전 노드(tl~ok-dd)여도 건너뛴다(정당한 멈춤·실패가 정상).
 #   check-tests.sh app apps/<앱> [백엔드] : (graph.sh) 그 앱의 줄을 바로 실행하고 출력 전체를 보여 줌. 0 통과 / 1 실패·줄 없음
 # 종료 코드 2 = 막기 (stderr 내용이 Claude에게 전달된다), 0 = 통과.
 
@@ -109,6 +110,11 @@ while IFS= read -r app; do
     nodes="$(bash "$G" current "apps/$app" --status </dev/null 2>/dev/null)" || nodes=""   # 깨졌으면 비움 → 테스트 실행 줄
     if [ "$mode" = "stop" ] && printf '%s\n' "$nodes" | grep -Eq '^(bb|bf):진행$'; then
       continue   # 구현 노드 자동 루프(graph-stop.sh)가 같은 검사를 한다
+    fi
+    # stop: 정당한 멈춤(★ 대기·보고·도구 없음·확인 필요)이거나 구현 전 노드(테스트가 실패하는 게 정상)면 건너뛴다 —
+    #   ★ 질문마다 한 번씩 멈춰 세워 쓸데없는 턴이 생기던 것. 커밋 검사(commit 모드)는 그대로 막는다.
+    if [ "$mode" = "stop" ] && printf '%s\n' "$nodes" | grep -Eq ':(사장대기|사장보고|도구없음|확인필요)$|^(tl|ok-tl|tc|lock|ip|ok-ip|ui|dd|ok-ui|ok-dd):'; then
+      continue
     fi
     if printf '%s\n' "$nodes" | grep -Eq '^(bb|cb):' && grep -q '백엔드 테스트:' "apps/$app/HANDOFF.md"; then
       key="백엔드 테스트"

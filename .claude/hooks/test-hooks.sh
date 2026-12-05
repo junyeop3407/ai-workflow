@@ -250,6 +250,13 @@ printf 'exit 1\n' > apps/demo3/tests/backend.sh
 row "stop: cb + 백엔드 실패" 막힘 "$(run "$(stop_json false)" check-tests.sh stop)"
 at_node tr 진행
 row "stop: tr + Playwright 실패" 막힘 "$(run "$(stop_json false)" check-tests.sh stop)"
+at_node ok-ip 사장대기
+row "stop: ★ 대기(ok-ip) + Playwright 실패 → 건너뜀(정당한 멈춤)" 통과 "$(run "$(stop_json false)" check-tests.sh stop)"
+at_node tc 진행
+row "stop: 구현 전(tc) + Playwright 실패 → 건너뜀(실패가 정상)" 통과 "$(run "$(stop_json false)" check-tests.sh stop)"
+row "→ commit은 그대로 막힘(tc + 실패)" 막힘 "$(run "$(bash_json "git commit -m x")" check-tests.sh commit)"
+at_node qa 사장보고
+row "stop: 사장보고(qa) + Playwright 실패 → 건너뜀" 통과 "$(run "$(stop_json false)" check-tests.sh stop)"
 printf '{\n' > apps/demo3/state.json
 row "stop: state.json 깨짐 + Playwright 실패" 막힘 "$(run "$(stop_json false)" check-tests.sh stop)"
 rm -rf apps/demo3
@@ -413,6 +420,10 @@ row "→ 앱 작업 턴 표시(.git/graph-turn) 생김" "있음" "$([ -f "$gd/gr
 row "UserPromptSubmit: ★ 대기 중 짧은 답(OK)도 앱 작업" "있음" "$(run_out "$(up "OK")" graph-prompt.sh | grep -q 'ok-req' && echo 있음 || echo 없음)"
 row "UserPromptSubmit: 잡담 → 아무것도 안 넣음" "없음" "$(o="$(run_out "$(up "오늘 날씨가 참 좋은 것 같은데 점심은 무엇을 먹으면 좋을지 추천해 주세요")" graph-prompt.sh)"; [ -z "$o" ] && echo 없음 || echo 있음)"
 row "→ 잡담이면 앱 작업 턴 표시 지움" "없음" "$([ -f "$gd/graph-turn" ] && echo 있음 || echo 없음)"
+rm -rf apps/shop
+row "UserPromptSubmit: 진행 중 앱 없음 + '훅 테스트 수정' → 안내 안 넣음" "없음" "$(o="$(run_out "$(up "README 테스트 수정해 줘")" graph-prompt.sh)"; [ -z "$o" ] && echo 없음 || echo 있음)"
+row "UserPromptSubmit: 진행 중 앱 없음 + '앱 만들어 줘' → 안내 넣음" "있음" "$(run_out "$(up "가계부 앱 만들어 줘")" graph-prompt.sh | grep -q 'build-app' && echo 있음 || echo 없음)"
+mkg shop ok-req 사장대기
 row "UserPromptSubmit: 메시지는 절대 안 막음(exit 0)" "통과" "$(run "$(up "앱 만들어 줘")" graph-prompt.sh)"
 gst() { run "$(stop_json "${1:-false}")" graph-stop.sh; }
 echo turn > "$gd/graph-turn"
@@ -426,6 +437,12 @@ row "Stop 부당: 진행 노드(qa)를 두고 멈춤 → 막힘" 막힘 "$(gst)"
 row "Stop 부당 2번째(stop_hook_active여도 같은 상태면) → 막힘" 막힘 "$(gst true)"
 row "Stop 부당 3번째 → 사장 보고로 바꾸고 막힘(보고하게)" 막힘 "$(gst true)"
 row "→ qa 상태 = 사장보고, 다음 Stop은 통과" "사장보고 통과" "$(bash "$G" get apps/shop status qa) $(gst true)"
+mkg shop qa 진행; rm -f "$gd"/graph-stop-* "$gd"/graph-streak-*
+gsx() { sedi "s/\"ex_budget\": \"[^\"]*\"/\"ex_budget\": \"$1\"/" apps/shop/state.json; gst true; }   # 매번 state.json 을 조금 바꿈(진전 없이) — 시험용
+row "Stop 핑퐁: state를 바꿔 가며 막힘 1" 막힘 "$(gst)"
+for i in 2 3 4 5; do gsx $i >/dev/null; done
+row "→ 연속 6번째는 사장 보고로 바꾸고 막힘(보고하게)" 막힘 "$(gsx 6)"
+row "→ qa 상태 = 사장보고" 사장보고 "$(bash "$G" get apps/shop status qa)"
 rm -f "$gd/graph-turn"; mkg shop qa 진행; touch -d '-1 hour' apps/shop/src/* 2>/dev/null
 row "Stop: 잡담 턴(표시 없음)·코드 안 바뀜 → 진행 노드여도 통과" 통과 "$(gst)"
 mkg shop ok-ui 사장대기; sleep 1; echo 'x' > apps/shop/src/app.js

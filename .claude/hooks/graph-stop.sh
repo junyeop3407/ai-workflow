@@ -4,7 +4,8 @@
 #      실패 → 막고 "계속 고쳐라"(회차는 state.json 에 셈, stop_hook_active 에 기대지 않음)
 #      통과 → graph.sh 가 자동 pass → 막고 "다음 노드를 시작하라"
 #      15회 초과·같은 실패 3연속 → 사장 보고 상태로 바꾸고 한 번 막아 보고하게 → 다음 Stop 부터 통과
-#   2. 그 밖의 "진행"·"승인" 노드를 두고 멈추려 하면 막는다. 같은 state 로 3번째 멈추려 하면 사장 보고(②)로 바꿈.
+#   2. 그 밖의 "진행"·"승인" 노드를 두고 멈추려 하면 막는다. 같은 state 로 3번째, 또는 상태가 바뀌어도 한 턴에서
+#      연속 6번째 멈추려 하면 사장 보고(②)로 바꿈(무한 루프 방지).
 #   3. 정당한 멈춤(사장대기 ①④⑤ · 사장보고 ② · 도구없음 ③ · 확인필요)이면 통과.
 #      단 ★ 대기 중인데 앱 코드가 state.json 보다 새로우면 한 번 알림(수정 시각 비교 — 사장 결정으로 유지).
 #   4. state.json 이 깨졌으면 한 번 알림. 앱 코드는 바뀌었는데 state.json 이 없으면 한 번 알림.
@@ -64,10 +65,17 @@ for s in apps/*/state.json; do
     prev="$(cat "$gd/graph-stop-$name" 2>/dev/null)"
     if [ "${prev%% *}" = "$cs" ]; then cnt=$(( ${prev##* } + 1 )); else cnt=1; fi
     echo "$cs $cnt" > "$gd/graph-stop-$name"
+    # 연속 막기 상한: state.json 을 조금씩 바꿔 가며(진전 없이) 같은 턴에서 계속 막히면 위 3번 셈이 매번 1로 돌아가
+    #   끝없이 돌 수 있다. 사장 메시지 뒤 첫 Stop(active 아님)부터 센 연속 막기가 6번이면 사장 보고로 바꾼다.
+    st="$(cat "$gd/graph-streak-$name" 2>/dev/null)"
+    if [ -n "$active" ] && [ -n "$st" ]; then st=$(( st + 1 )); else st=1; fi
+    echo "$st" > "$gd/graph-streak-$name"
     first="$(printf '%s' "$ill" | awk '{ print $1 }')"
-    if [ $cnt -ge 3 ]; then
-      bash "$G" stuck "$app" "$first" 보고 "진행 노드를 두고 같은 상태로 3번 멈추려 함" </dev/null >/dev/null 2>&1
-      add "[그래프 $name·$first] 같은 상태로 3번 멈추려 했습니다 → 사장 보고(②)로 바꿨습니다. 무엇이 막혔는지 + 보기 2~3개 + 추천으로 보고하세요."
+    if [ $cnt -ge 3 ] || [ $st -ge 6 ]; then
+      why="같은 상태로 3번"; [ $cnt -ge 3 ] || why="진전 없이 연속 6번"
+      rm -f "$gd/graph-streak-$name"
+      bash "$G" stuck "$app" "$first" 보고 "진행 노드를 두고 $why 멈추려 함" </dev/null >/dev/null 2>&1
+      add "[그래프 $name·$first] $why 멈추려 했습니다 → 사장 보고(②)로 바꿨습니다. 무엇이 막혔는지 + 보기 2~3개 + 추천으로 보고하세요."
     else
       add "[그래프 $name] 진행 중인 노드($ill )를 두고 멈추려 합니다. 다음 노드로 넘어가거나(graph.sh pass / fail), 멈춰야 하면 다섯 가지(①★ ②보고 ③도구 없음 ④비용 ⑤안전장치) 중 무엇인지 graph.sh 로 남기세요(stuck / wait / usage). \"다음 단계 진행할까요?\"는 묻지 않습니다."
     fi
